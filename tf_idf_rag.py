@@ -64,11 +64,6 @@ OLLAMA_MODEL = os.getenv("RAG_OLLAMA_MODEL", "llama3")
 GENERATOR_MODEL = os.getenv("RAG_GENERATOR_MODEL", "qwen2.5:7b")
 OLLAMA_BASE_URL = os.getenv("RAG_OLLAMA_BASE_URL", "http://localhost:11434")
 
-# Debug: confirm env loaded
-print("Environment vars:", "RAG_ENABLE_RAGAS=", os.getenv("RAG_ENABLE_RAGAS"), "RAG_ENABLE_RERANK=", os.getenv("RAG_ENABLE_RERANK"))
-if ENABLE_RAGAS:
-    print(f"Using Ollama model: {OLLAMA_MODEL} at {OLLAMA_BASE_URL}")
-
 
 def normalize_text(text: str) -> str:
     text = (text or "").lower()
@@ -220,9 +215,7 @@ Nếu tài liệu không chứa thông tin để trả lời, hãy nói "Tôi kh
 
     try:
         if OllamaLLM is not None:
-            # Khởi tạo mô hình Qwen để sinh câu trả lời
             llm = OllamaLLM(model=GENERATOR_MODEL, base_url=OLLAMA_BASE_URL, temperature=0.1)
-            print(f"Đang gọi mô hình {GENERATOR_MODEL} để sinh câu trả lời...")
             return llm.invoke(prompt).strip()
     except Exception as e:
         print(f"\n[!] Lỗi khi gọi LLM sinh câu trả lời: {e}")
@@ -280,9 +273,6 @@ def evaluate_with_ragas():
             timeout=300
         )
         embeddings = OllamaEmbeddings(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL)
-        print(f"\nKhởi tạo Ollama LLM: {OLLAMA_MODEL} tại {OLLAMA_BASE_URL}...")
-        print(f"Khởi tạo Ollama Embeddings: {OLLAMA_MODEL} tại {OLLAMA_BASE_URL}...")
-        # Note: Loại bỏ test connection để tránh OOM. Ollama sẽ kết nối khi cần.
     except Exception as e:
         raise RuntimeError(f"Không thể khởi tạo Ollama LLM/Embeddings: {e}")
 
@@ -332,10 +322,6 @@ def evaluate_with_ragas():
         )
     except Exception as e:
         print(f"\nLỗi khi đánh giá với Ragas: {e}")
-        print("\n💡 Mẹo: Nếu gặp lỗi CUDA OOM:")
-        print(f"   1. Thử model nhỏ hơn: RAG_OLLAMA_MODEL=phi (thay mistral)")
-        print(f"   2. Hoặc chạy Ollama CPU mode: OLLAMA_NUM_GPU=0 ollama serve")
-        print(f"   3. Hoặc tắt Ragas: RAG_ENABLE_RAGAS=0 (trong .env hoặc shell)")
         import traceback
         traceback.print_exc()
         return
